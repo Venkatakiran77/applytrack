@@ -52,8 +52,10 @@ export default function LoginPage() {
     >
       <Paper sx={{ p: { xs: 2.5, sm: 4 }, borderRadius: 3 }} elevation={3}>
         <Typography variant="h5" gutterBottom>
-          Sign in to ApplyTrack
+          ApplyTrack
         </Typography>
+        <Typography color="text.secondary" sx={{mb:2}}>Track applications, compare resumes and turn skill gaps into a tailored application.</Typography>
+        <Button component={RouterLink} to="/demo" variant="outlined" fullWidth>Explore a sample match</Button>
         <Box component="form" onSubmit={handleSubmit} noValidate>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>

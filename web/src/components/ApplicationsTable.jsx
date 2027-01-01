@@ -1,7 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import {
   Box,
-  Button,
   Chip,
   IconButton,
   LinearProgress,
@@ -33,7 +32,7 @@ const COLUMNS = [
   { id: "role", label: "Role", sortable: true },
   { id: "status", label: "Status", sortable: false },
   { id: "resumeVersion", label: "Resume", sortable: true },
-  { id: "appliedOn", label: "Applied", sortable: true },
+  { id: "appliedOn", label: "Applied or saved", sortable: true },
 ];
 
 function StatusSelect({ app, onStatusChange }) {
@@ -171,7 +170,7 @@ function MobileApplicationCard({
 
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="caption" color="text.secondary">
-              Applied on
+              Applied or saved
             </Typography>
             <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
               {app.appliedOn || "-"}

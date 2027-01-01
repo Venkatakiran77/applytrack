@@ -33,8 +33,15 @@ public class KeywordExtractor {
         Set<String> found = new LinkedHashSet<>();
         if (text == null || text.isBlank()) return found;
         String normalized = text.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        String canonical = normalized
+                .replaceAll("\\breact(?:\\.js|js)\\b", "react")
+                .replaceAll("\\bpostgres\\b", "postgresql")
+                .replaceAll("\\bspringboot\\b", "spring boot")
+                .replaceAll("\\bk8s\\b", "kubernetes")
+                .replaceAll("\\brest(?:ful)?[ -]+apis?\\b", "rest api")
+                .replaceAll("\\b(?<!\\.)js\\b(?!\\.)", "javascript");
         patterns.forEach((kw, p) -> {
-            if (p.matcher(normalized).find()) found.add(kw);
+            if (p.matcher(normalized).find() || p.matcher(canonical).find()) found.add(kw);
         });
         return found;
     }

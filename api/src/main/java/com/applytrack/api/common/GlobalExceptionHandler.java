@@ -48,8 +48,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Invalid value for parameter '" + ex.getName() + "'");
     }
 
-    // e.g. ?sort=banana
-    // e.g. ?sort=banana
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<ApiError> invalidInput(IllegalArgumentException ex) {
+        return build(HttpStatus.BAD_REQUEST, "Check your input or file format.");
+    }
+
     @ExceptionHandler(InvalidDataAccessApiUsageException.class)
     ResponseEntity<ApiError> badQuery(InvalidDataAccessApiUsageException ex) {
         return build(HttpStatus.BAD_REQUEST, "Invalid sort or query parameter");

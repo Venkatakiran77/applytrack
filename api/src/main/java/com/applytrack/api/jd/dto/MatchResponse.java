@@ -8,5 +8,5 @@ public record MatchResponse(
         List<String> extractedKeywords,
         List<String> matchedKeywords,
         List<String> missingKeywords,
-        String basis
+        String basis, String jdText
 ) {}

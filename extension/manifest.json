@@ -1,0 +1,8 @@
+{
+  "manifest_version":3, "name":"ApplyTrack • Record this job", "version":"1.0.0",
+  "description":"Review a job from the active tab and open it as an editable ApplyTrack draft.",
+  "permissions":["activeTab","scripting","storage","alarms"],
+  "action":{"default_popup":"popup.html","default_title":"Record this job"},
+  "background":{"service_worker":"worker.js"},
+  "content_scripts":[{"matches":["https://applytrack-zeta.vercel.app/capture.html*"],"js":["bridge.js"],"run_at":"document_start"}]
+}

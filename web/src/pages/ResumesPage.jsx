@@ -205,7 +205,7 @@ export default function ResumesPage() {
               Upload a resume
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              PDF, DOC or DOCX · Maximum 2 MB
+              PDF or DOCX · Maximum 2 MB
             </Typography>
           </Box>
         </Stack>
@@ -250,7 +250,7 @@ export default function ResumesPage() {
               <input
                 hidden
                 type="file"
-                accept=".pdf,.doc,.docx"
+                accept=".pdf,.docx"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
             </Button>

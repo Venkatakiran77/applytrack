@@ -31,6 +31,6 @@ public class ResumeCheckService {
                 : "Resume: " + resume.getName();
 
         return new MatchResponse(null, score, List.copyOf(extracted),
-                new ArrayList<>(matched), new ArrayList<>(missing), basis);
+                new ArrayList<>(matched), new ArrayList<>(missing), basis, jdText);
     }
 }

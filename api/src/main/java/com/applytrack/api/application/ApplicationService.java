@@ -24,27 +24,28 @@ public class ApplicationService {
     private final UserRepository userRepository;
     private final JobDescriptionRepository jdRepository;
     private final ResumeService resumeService;
-    private final MatchService matchService; // 3. Inject MatchService here
+    private final MatchService matchService;
 
     public ApplicationResponse create(String email, ApplicationRequest req) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (req.jobUrl() != null && !req.jobUrl().isBlank()
+                && applicationRepository.existsByUserAndJobUrlAndCompanyIgnoreCaseAndRoleIgnoreCase(
+                    user, req.jobUrl().trim(), req.company().trim(), req.role().trim())) {
+            throw new com.applytrack.api.common.ConflictException(
+                    "This posting is already tracked. Update the existing application or clear the URL to record another attempt.");
+        }
         JobApplication app = JobApplication.builder()
                 .user(user)
-                .status(ApplicationStatus.APPLIED)
+
                 .build();
         apply(user, app, req);
-
+        app.moveTo(Boolean.TRUE.equals(req.savedOnly()) ? ApplicationStatus.SAVED : ApplicationStatus.APPLIED);
         JobApplication savedApp = applicationRepository.save(app);
 
         // 4. Automatically trigger matching if job description text (jdText) is provided
         if (req.jdText() != null && !req.jdText().isBlank()) {
-            try {
-                matchService.match(email, savedApp.getId(), new MatchRequest(req.jdText()));
-            } catch (Exception e) {
-                // Log the exception if needed, ensuring application creation doesn't fail
-                // due to a matching glitch.
-            }
+            matchService.match(email, savedApp.getId(), new MatchRequest(req.jdText()));
         }
 
         return ApplicationResponse.from(savedApp);
@@ -67,15 +68,15 @@ public class ApplicationService {
         JobApplication app = findOwned(email, id);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Long previousResume = app.getResume() == null ? null : app.getResume().getId();
         apply(user, app, req);
-
-        // Optional: Trigger match on update as well if the JD text changes or is provided
         if (req.jdText() != null && !req.jdText().isBlank()) {
-            try {
-                matchService.match(email, app.getId(), new MatchRequest(req.jdText()));
-            } catch (Exception e) {
-                // Handle or log exception
-            }
+            matchService.match(email, app.getId(), new MatchRequest(req.jdText()));
+        } else if (!java.util.Objects.equals(previousResume, req.resumeId())) {
+            jdRepository.findByApplicationId(app.getId())
+                    .map(com.applytrack.api.jd.JobDescriptionDoc::getRawText)
+                    .filter(text -> !text.isBlank())
+                    .ifPresent(text -> matchService.match(email, app.getId(), new MatchRequest(text)));
         }
 
         return ApplicationResponse.from(app);
@@ -83,7 +84,7 @@ public class ApplicationService {
 
     public ApplicationResponse updateStatus(String email, Long id, StatusUpdateRequest req) {
         JobApplication app = findOwned(email, id);
-        app.setStatus(req.status());
+        app.moveTo(req.status());
         return ApplicationResponse.from(app);
     }
 
@@ -95,7 +96,7 @@ public class ApplicationService {
     private void apply(User user, JobApplication app, ApplicationRequest req) {
         app.setCompany(req.company().trim());
         app.setRole(req.role().trim());
-        app.setJobUrl(req.jobUrl());
+        app.setJobUrl(req.jobUrl() == null ? null : req.jobUrl().trim());
 
         Resume resume = req.resumeId() == null ? null : resumeService.getOwned(user, req.resumeId());
         app.setResume(resume);

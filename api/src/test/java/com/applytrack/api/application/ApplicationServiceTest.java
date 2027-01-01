@@ -76,7 +76,7 @@ class ApplicationServiceTest {
         when(applicationRepository.save(any(JobApplication.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ApplicationResponse res = service.create(OWNER,
-                new ApplicationRequest("Acme", "Java Developer", null, null, null, null));
+                new ApplicationRequest("Acme", "Java Developer", null, null, null, null, null, false));
 
         ArgumentCaptor<JobApplication> captor = ArgumentCaptor.forClass(JobApplication.class);
         verify(applicationRepository).save(captor.capture());
@@ -119,5 +119,16 @@ class ApplicationServiceTest {
 
         assertThat(page.getContent()).extracting(ApplicationResponse::status)
                 .containsOnly(ApplicationStatus.OFFER);
+    }
+
+    @Test void warnsBeforeRecordingSameLinkAgain() {
+        var user = User.builder().email(OWNER).build();
+        when(userRepository.findByEmail(OWNER)).thenReturn(Optional.of(user));
+        when(applicationRepository.existsByUserAndJobUrlAndCompanyIgnoreCaseAndRoleIgnoreCase(
+                user,"https://example.org/1","Test","Dev")).thenReturn(true);
+        var request = new ApplicationRequest("Test","Dev","https://example.org/1",null,null,null,null,true);
+        assertThatThrownBy(()->service.create(OWNER, request))
+                .isInstanceOf(com.applytrack.api.common.ConflictException.class);
+        verify(applicationRepository,never()).save(any());
     }
 }

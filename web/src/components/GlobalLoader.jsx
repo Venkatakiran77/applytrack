@@ -5,24 +5,23 @@ import { Alert, LinearProgress, Snackbar } from "@mui/material";
 
 export default function GlobalLoader() {
   const busy = useIsFetching() + useIsMutating() > 0;
+  return busy ? <BusyIndicator/> : null;
+}
+
+function BusyIndicator(){
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
-    if (!busy) {
-      setSlow(false);
-      return;
-    }
     const t = setTimeout(() => setSlow(true), 4000);
     return () => clearTimeout(t);
-  }, [busy]);
+  }, []);
 
   return (
     <>
-      {busy && (
+
         <LinearProgress
           sx={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 2000 }}
         />
-      )}
       <Snackbar
         open={slow}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}

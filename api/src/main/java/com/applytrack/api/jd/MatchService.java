@@ -91,7 +91,7 @@ public class MatchService {
                 List.copyOf(extracted),
                 new ArrayList<>(matched),
                 new ArrayList<>(missing),
-                basis
+                basis, doc.getRawText()
         );
     }
 
@@ -104,9 +104,11 @@ public class MatchService {
                 .orElseThrow(() -> new ResourceNotFoundException("No analysis yet for this application"));
 
         Resume resume = app.getResume();
+        if (doc.getResumeId() != null && (resume == null || !doc.getResumeId().equals(resume.getId())))
+            throw new ResourceNotFoundException("Resume changed. Run the comparison again.");
         String basis = (doc.getResumeId() != null && resume != null && doc.getResumeId().equals(resume.getId()))
                 ? "Resume: " + resume.getName()
-                : "Skills list (no resume linked)";
+                : "Skills list (saved analysis)";
 
         return new MatchResponse(
                 applicationId,
@@ -114,7 +116,7 @@ public class MatchService {
                 doc.getExtractedKeywords(),
                 doc.getMatchedKeywords(),
                 doc.getMissingKeywords(),
-                basis
+                basis, doc.getRawText()
         );
     }
 }

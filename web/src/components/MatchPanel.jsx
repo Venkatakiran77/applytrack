@@ -1,3 +1,4 @@
+import Coach from "./Coach";
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import {
@@ -187,10 +188,10 @@ export default function MatchPanel({ applicationId }) {
             },
           }}
         >
-          You haven't added any skills yet, so every keyword will count as
-          missing.{" "}
+          A linked resume is checked first. To compare without a resume,
+          {" "}
           <Link component={RouterLink} to="/skills" underline="hover">
-            Add your skills
+            add your skills
           </Link>{" "}
           first.
         </Alert>
@@ -231,6 +232,7 @@ export default function MatchPanel({ applicationId }) {
         }}
       />
 
+      {result?.jdText && <Button onClick={()=>setJdText(result.jdText)}>Load saved job description</Button>}
       <Button
         variant="contained"
         fullWidth={isMobile}
@@ -340,7 +342,7 @@ export default function MatchPanel({ applicationId }) {
                   textAlign: { xs: "center", sm: "left" },
                 }}
               >
-                <ScoreRing score={result.matchScore} />
+                <ScoreRing score={result.score} />
 
                 <Box sx={{ minWidth: 0 }}>
                   <Typography
@@ -359,7 +361,7 @@ export default function MatchPanel({ applicationId }) {
                     color="text.secondary"
                     sx={{ mt: 0.5 }}
                   >
-                    Based on your skills when you last ran the analysis.
+                    Unweighted keyword coverage at the last check.
                   </Typography>
                 </Box>
               </Stack>
@@ -377,6 +379,7 @@ export default function MatchPanel({ applicationId }) {
                 color="error"
                 emptyText="Nothing missing. You cover every keyword found."
               />
+              {result.jdText && result.basis?.startsWith("Resume:") && <Coach result={result} jd={result.jdText}/>}
             </>
           )}
         </Box>

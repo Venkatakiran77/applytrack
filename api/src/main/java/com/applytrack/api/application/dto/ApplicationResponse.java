@@ -6,7 +6,7 @@ import java.time.*;
 public record ApplicationResponse(
         Long id, String company, String role, String jobUrl, String resumeVersion,
         Long resumeId, // <-- Added resumeId here
-        ApplicationStatus status, LocalDate appliedOn, Instant lastUpdated, String notes, boolean followUpNeeded) {
+        ApplicationStatus status, LocalDate appliedOn, Instant lastUpdated, String notes, boolean followUpNeeded, String stageHistory) {
 
     public static ApplicationResponse from(JobApplication a) {
         return new ApplicationResponse(
@@ -20,7 +20,7 @@ public record ApplicationResponse(
                 a.getAppliedOn(),
                 a.getLastUpdated(),
                 a.getNotes(),
-                a.isFollowUpNeeded()
+                a.isFollowUpNeeded(), a.getStageHistory()
         );
     }
 }

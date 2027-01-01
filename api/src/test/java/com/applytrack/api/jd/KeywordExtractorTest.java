@@ -49,4 +49,10 @@ class KeywordExtractorTest {
         assertThat(extractor.extract(null)).isEmpty();
         assertThat(extractor.extract("   ")).isEmpty();
     }
+
+    @Test void comparesCommonAliasesWithoutJavascriptFalsePositives() {
+        assertThat(new KeywordExtractor().extract("ReactJS, SpringBoot, Postgres, K8s and RESTful APIs"))
+                .contains("react","spring boot","postgresql","kubernetes","rest api")
+                .doesNotContain("javascript");
+    }
 }

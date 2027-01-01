@@ -38,63 +38,25 @@ public class DashboardService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         // 1) Fetch application tallies by status for zero-filled status breakdown map
-        List<JobApplication> userApps = applicationRepository.findByUserEmail(email, org.springframework.data.domain.Pageable.unpaged()).getContent();
         Map<ApplicationStatus, Long> byStatus = new EnumMap<>(ApplicationStatus.class);
         for (ApplicationStatus s : ApplicationStatus.values()) byStatus.put(s, 0L);
-        userApps.forEach(app -> byStatus.merge(app.getStatus(), 1L, Long::sum));
+        applicationRepository.countStages(user).forEach(row -> byStatus.put(row.getStage(), row.getTotal()));
 
 
-        log.info("========== DASHBOARD RESUME STATS DEBUG ==========");
-        log.info("User email: {}", email);
-        log.info("User ID: {}", user.getId());
 
         List<ResumeStat> resumeStats = applicationRepository
                 .resumeStats(user, RESPONDED)
                 .stream()
-                .map(c -> {
-                    log.info(
-                            "Resume aggregation result -> resume={}, applied={}, responses={}",
-                            c.resume(),
-                            c.applied(),
-                            c.responses()
-                    );
-
-                    double responseRate = c.applied() == 0
-                            ? 0.0
-                            : Math.round(c.responses() * 1000.0 / c.applied()) / 10.0;
-
-                    log.info("Calculated responseRate for resume {}: {}%",
-                            c.resume(), responseRate);
-
-                    ResumeStat stat = new ResumeStat(
-                            c.resume(),
-                            c.applied(),
-                            c.responses(),
-                            responseRate
-                    );
-
-                    log.info("Created ResumeStat object: {}", stat);
-
-                    return stat;
-                })
+                .map(c -> new ResumeStat(c.resume(), c.applied(), c.responses(),
+                        c.applied() == 0 ? 0 : Math.round(c.responses() * 1000.0 / c.applied()) / 10.0))
                 .toList();
 
-        log.info("Total resumeStats records: {}", resumeStats.size());
-        log.info("Final resumeStats list: {}", resumeStats);
-        log.info("==================================================");
-        // Applications linked to a resume, excluding saved applications
-        Map<Long, List<JobApplication>> byResume = userApps.stream()
-                .filter(a -> a.getResume() != null)
-                .filter(a -> a.getStatus() != ApplicationStatus.SAVED)
-                .collect(Collectors.groupingBy(
-                        a -> a.getResume().getId(),
-                        LinkedHashMap::new,
-                        Collectors.toList()
-                ));
+        Map<Long, List<ApplicationRepository.ResumeLink>> byResume = applicationRepository.resumeLinks(user)
+                .stream().collect(Collectors.groupingBy(ApplicationRepository.ResumeLink::getResumeId, TreeMap::new, Collectors.toList()));
 
         List<Long> candidateIds = byResume.values().stream()
                 .flatMap(List::stream)
-                .map(JobApplication::getId)
+                .map(ApplicationRepository.ResumeLink::getId)
                 .toList();
 
         Map<Long, AppAnalysis> analyses =
@@ -106,7 +68,7 @@ public class DashboardService {
         byResume.forEach((resumeId, apps) -> {
             // Exclude analyses performed against a different resume
             List<Long> ids = apps.stream()
-                    .map(JobApplication::getId)
+                    .map(ApplicationRepository.ResumeLink::getId)
                     .filter(id -> {
                         AppAnalysis analysis = analyses.get(id);
                         return analysis != null
@@ -122,7 +84,7 @@ public class DashboardService {
 
             missingByResume.add(new ResumeMissingSkills(
                     resumeId,
-                    apps.get(0).getResume().getName(),
+                    apps.get(0).getResumeName(),
                     ids.size(),
                     rank(ids, analyses)
             ));

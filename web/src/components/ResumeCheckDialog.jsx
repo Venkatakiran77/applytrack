@@ -1,3 +1,4 @@
+import Coach from "./Coach";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -159,7 +160,7 @@ export default function ResumeCheckDialog({ resume, onClose }) {
             maxRows={isMobile ? 12 : 14}
             fullWidth
             value={jdText}
-            onChange={(event) => setJdText(event.target.value)}
+            onChange={(event) => {setResult(null);setJdText(event.target.value)}}
             slotProps={{
               htmlInput: {
                 maxLength: MAX_LENGTH,
@@ -214,7 +215,7 @@ export default function ResumeCheckDialog({ resume, onClose }) {
                   color="text.secondary"
                   sx={{ letterSpacing: 1 }}
                 >
-                  Resume compatibility
+                  Keyword coverage
                 </Typography>
 
                 <Typography
@@ -225,7 +226,7 @@ export default function ResumeCheckDialog({ resume, onClose }) {
                     fontSize: { xs: "1.75rem", sm: "2rem" },
                   }}
                 >
-                  {result.score}%
+                  {result.extractedKeywords?.length ? result.score+"%" : "No keywords detected"}
                 </Typography>
 
                 <Typography
@@ -249,6 +250,7 @@ export default function ResumeCheckDialog({ resume, onClose }) {
                   items={result.missingKeywords ?? []}
                   color="error"
                 />
+                {result.basis?.startsWith("Resume:") && <Coach result={result} jd={jdText}/>}
               </Stack>
             </Box>
           )}

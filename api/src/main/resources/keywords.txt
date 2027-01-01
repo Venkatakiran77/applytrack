@@ -74,3 +74,24 @@ oauth2
 swagger
 postman
 git
+# Additional job requirements
+jdbc
+gradle
+maven
+spring mvc
+junit 5
+testcontainers
+microfrontend
+react router
+axios
+tanstack query
+react testing library
+jest
+bootstrap
+vite
+azure devops
+cassandra
+websockets
+multithreading
+openapi
+selenium webdriver

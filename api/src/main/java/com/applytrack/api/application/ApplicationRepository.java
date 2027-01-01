@@ -21,7 +21,26 @@ public interface ApplicationRepository extends JpaRepository<JobApplication, Lon
 
     Optional<JobApplication> findByIdAndUserEmail(Long id, String email);
 
+    boolean existsByUserAndJobUrlAndCompanyIgnoreCaseAndRoleIgnoreCase(User user, String url, String company, String role);
+
     boolean existsByResume(com.applytrack.api.resume.Resume resume); // Used to block deleting a resume in use
+
+    interface StageCount {
+        ApplicationStatus getStage();
+        Long getTotal();
+    }
+
+    @Query("select a.status as stage, count(a) as total from JobApplication a where a.user = :user group by a.status")
+    List<StageCount> countStages(@Param("user") User user);
+
+    @Query("select a.id as id, r.id as resumeId, r.name as resumeName from JobApplication a join a.resume r where a.user = :user and a.status <> com.applytrack.api.application.ApplicationStatus.SAVED")
+    List<ResumeLink> resumeLinks(@Param("user") User user);
+
+    interface ResumeLink {
+        Long getId();
+        Long getResumeId();
+        String getResumeName();
+    }
 
     @Modifying
     @Query("""
@@ -37,9 +56,9 @@ public interface ApplicationRepository extends JpaRepository<JobApplication, Lon
 
     @Query("""
        select new com.applytrack.api.dashboard.dto.ResumeCount(
-           r.name, count(a), sum(case when a.status in :responded then 1L else 0L end))
+           r.name, count(a), sum(case when a.firstRespondedAt is not null or a.status in :responded then 1L else 0L end))
        from JobApplication a join a.resume r
-       where a.user = :user
+       where a.user = :user and a.status <> com.applytrack.api.application.ApplicationStatus.SAVED
        group by r.id, r.name
        order by r.name
        """)

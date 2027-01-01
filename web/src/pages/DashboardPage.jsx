@@ -80,7 +80,7 @@ export default function DashboardPage() {
           gridTemplateColumns: {
             xs: "repeat(2, minmax(0, 1fr))",
             sm: "repeat(3, minmax(0, 1fr))",
-            lg: "repeat(5, minmax(0, 1fr))",
+            lg: "repeat(4, minmax(0, 1fr))",
           },
           mb: { xs: 3, sm: 4 },
           "& > *": {
@@ -152,7 +152,7 @@ export default function DashboardPage() {
             sx={{ mb: 2, lineHeight: 1.6 }}
           >
             A response means the application reached Screening, Interview or
-            Offer.
+            Offer. Saved jobs are excluded. Earlier responses may be unavailable for records closed before history tracking began.
           </Typography>
 
           {data.resumeStats.length === 0 ? (

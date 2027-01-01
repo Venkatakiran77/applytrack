@@ -51,6 +51,27 @@ public class JobApplication {
     @JoinColumn(name = "resume_id")
     private Resume resume;
 
+    private Instant firstRespondedAt;
+    @Column(columnDefinition = "TEXT")
+    private String stageHistory;
+
+    public void moveTo(ApplicationStatus next) {
+        if (next == status) return;
+        Instant now = Instant.now();
+        if (stageHistory == null && status != null) stageHistory = "Existing " + status;
+        if (firstRespondedAt == null && (responded(status) || responded(next)))
+            firstRespondedAt = responded(status) && lastUpdated != null ? lastUpdated : now;
+        stageHistory = (stageHistory == null ? "" : stageHistory + "\n") + now + " " + next;
+        if (status == ApplicationStatus.SAVED && next != ApplicationStatus.SAVED)
+            appliedOn = LocalDate.now();
+        status = next;
+    }
+
+    private static boolean responded(ApplicationStatus stage) {
+        return stage == ApplicationStatus.SCREENING || stage == ApplicationStatus.INTERVIEW
+                || stage == ApplicationStatus.OFFER;
+    }
+
     @PrePersist @PreUpdate
     void touch() {
         lastUpdated = Instant.now();

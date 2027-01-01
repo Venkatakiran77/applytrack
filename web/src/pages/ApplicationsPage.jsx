@@ -32,7 +32,13 @@ export default function ApplicationsPage() {
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState({ field: "appliedOn", direction: "desc" });
 
-  const [formOpen, setFormOpen] = useState(false);
+  const [draft,setDraft]=useState(()=>{
+    try {
+      const d=JSON.parse(sessionStorage.getItem("applytrack-draft"));
+      return d?.expires>Date.now()?d:null;
+    } catch {return null}
+  });
+  const [formOpen, setFormOpen] = useState(Boolean(draft));
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [toast, setToast] = useState(null); // { severity, message }
@@ -54,7 +60,10 @@ export default function ApplicationsPage() {
 
   // deleted the last row of the last page -> step back one page
   useEffect(() => {
-    if (!isFetching && rows.length === 0 && page > 0) setPage((p) => p - 1);
+    if (!isFetching && rows.length === 0 && page > 0) {
+      const frame=requestAnimationFrame(()=>setPage(p=>Math.max(0,p-1)));
+      return ()=>cancelAnimationFrame(frame);
+    }
   }, [isFetching, rows.length, page]);
 
   const notify = (severity, message) => setToast({ severity, message });
@@ -68,6 +77,7 @@ export default function ApplicationsPage() {
     setFormOpen(true);
   };
   const closeForm = () => {
+    setDraft(null); sessionStorage.removeItem("applytrack-draft");
     setFormOpen(false);
     createMutation.reset();
     updateMutation.reset();
@@ -194,7 +204,7 @@ export default function ApplicationsPage() {
       {formOpen && (
         <ApplicationForm
           key={editing?.id ?? "new"}
-          initial={editing}
+          initial={editing} draft={draft}
           saving={activeMutation.isPending}
           error={
             activeMutation.isError ? getErrorMessage(activeMutation.error) : ""

@@ -1,3 +1,4 @@
+import Coach from "./Coach";
 import { useState } from "react";
 import {
   Alert,
@@ -15,7 +16,7 @@ import {
   useTheme,
 } from "@mui/material";
 
-import { useAnalyzeJd } from "../hooks/useMatch";
+import { useAnalyzeMatch } from "../hooks/useMatch";
 import { getErrorMessage } from "../utils/errors";
 
 const MAX_LENGTH = 20000;
@@ -64,7 +65,7 @@ export default function MatchDialog({ application, onClose }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
-  const mutation = useAnalyzeJd();
+  const mutation = useAnalyzeMatch();
   const result = mutation.data;
   const usedResume = Boolean(result?.basis?.startsWith("Resume:"));
 
@@ -139,7 +140,7 @@ export default function MatchDialog({ application, onClose }) {
             maxRows={14}
             fullWidth
             value={jdText}
-            onChange={(e) => setJdText(e.target.value)}
+            onChange={(e) => {mutation.reset();setJdText(e.target.value)}}
             slotProps={{
               htmlInput: {
                 maxLength: MAX_LENGTH,
@@ -180,7 +181,7 @@ export default function MatchDialog({ application, onClose }) {
                   fontWeight={700}
                   sx={{ fontSize: { xs: "1.15rem", sm: "1.25rem" } }}
                 >
-                  Match score: {result.score}%
+                  Match score: {result.extractedKeywords?.length ? result.score+"%" : "No keywords detected"}
                 </Typography>
 
                 <Typography
@@ -218,7 +219,8 @@ export default function MatchDialog({ application, onClose }) {
                 title="Missing"
                 items={result.missingKeywords ?? []}
                 color="error"
-              />
+                />
+                {result.basis?.startsWith("Resume:") && <Coach result={result} jd={jdText}/>}
             </Stack>
           )}
         </Stack>

@@ -224,7 +224,13 @@ export default function ApplicationDetailPage() {
           </Detail>
 
           <Detail label="Resume version">{app.resumeVersion || "-"}</Detail>
-          <Detail label="Applied on">{app.appliedOn || "-"}</Detail>
+          {app.stageHistory && <Detail label="Stage history">
+            {app.stageHistory.split("\n").map((line,i)=>{
+              const [date,status]=line.split(" ");
+              return <Typography key={i} variant="body2">{status} · {date==="Existing"?"previous stage":new Date(date).toLocaleString()}</Typography>
+            })}
+          </Detail>}
+          <Detail label={app.status==="SAVED"?"Saved on":"Applied on"}>{app.appliedOn || "-"}</Detail>
 
           <Detail label="Last updated">
             {app.lastUpdated ? new Date(app.lastUpdated).toLocaleString() : "-"}

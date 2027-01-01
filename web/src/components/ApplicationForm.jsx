@@ -1,3 +1,4 @@
+import Compare from "./Compare";
 import { useState } from "react";
 import {
   Alert,
@@ -21,7 +22,7 @@ const today = () => {
 };
 
 export default function ApplicationForm({
-  initial,
+  initial, draft,
   saving,
   error,
   onSubmit,
@@ -31,11 +32,13 @@ export default function ApplicationForm({
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [values, setValues] = useState({
-    company: initial?.company ?? "",
-    role: initial?.role ?? "",
-    jobUrl: initial?.jobUrl ?? "",
+    company: initial?.company ?? draft?.company ?? "",
+    role: initial?.role ?? draft?.role ?? "",
+    jobUrl: initial?.jobUrl ?? draft?.jobUrl ?? "",
     resumeId: initial?.resumeId ?? "",
     appliedOn: initial?.appliedOn ?? today(),
+    jdText:draft?.jdText ?? "",
+    stage:draft?.applied===false?"SAVED":"APPLIED",
     notes: initial?.notes ?? "",
   });
 
@@ -68,6 +71,7 @@ export default function ApplicationForm({
       jobUrl: values.jobUrl.trim() || null,
       resumeId: values.resumeId === "" ? null : values.resumeId,
       appliedOn: values.appliedOn || null,
+      jdText: values.jdText.trim() || null, savedOnly: values.stage==="SAVED",
       notes: values.notes.trim() || null,
     });
   };
@@ -212,7 +216,7 @@ export default function ApplicationForm({
               </TextField>
 
               <TextField
-                label="Applied on"
+                label={!initial && values.stage==="SAVED"?"Saved on":"Applied on"}
                 type="date"
                 fullWidth
                 slotProps={{ inputLabel: { shrink: true } }}
@@ -221,6 +225,16 @@ export default function ApplicationForm({
               />
             </Stack>
 
+            {!initial && <TextField select label="Stage" value={values.stage} onChange={set("stage")}>
+              <MenuItem value="SAVED">Saved for later</MenuItem>
+              <MenuItem value="APPLIED">Already applied</MenuItem>
+            </TextField>}
+            <TextField multiline minRows={3} maxRows={7} label="Job description (optional)"
+              value={values.jdText} onChange={set("jdText")} slotProps={{htmlInput:{maxLength:20000}}}
+              helperText="Select a resume above to compare it on save. Open the application to see suggestions. Without a resume, the Skills list is used."/>
+            {values.jdText.trim() && resumes.length>0 && <Compare
+              key={values.jdText} jd={values.jdText.trim()} resumes={resumes} selected={values.resumeId}
+              choose={id=>setValues(v=>({...v,resumeId:id}))}/>}
             <TextField
               label="Notes"
               fullWidth

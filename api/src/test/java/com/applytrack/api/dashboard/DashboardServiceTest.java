@@ -71,13 +71,13 @@ class DashboardServiceTest {
         when(userRepository.findByEmail("a@b.com"))
                 .thenReturn(Optional.of(user));
 
-        Page<JobApplication> page = new PageImpl<>(
-                List.of(app1, app2, app3)
-        );
-
-        when(applicationRepository.findByUserEmail(
-                eq("a@b.com"), any()
-        )).thenReturn(page);
+        var links = List.of(app1, app2, app3).stream().<ApplicationRepository.ResumeLink>map(app ->
+                new ApplicationRepository.ResumeLink() {
+                    public Long getId() { return app.getId(); }
+                    public Long getResumeId() { return app.getResume().getId(); }
+                    public String getResumeName() { return app.getResume().getName(); }
+                }).toList();
+        when(applicationRepository.resumeLinks(user)).thenReturn(links);
 
         when(applicationRepository.resumeStats(eq(user), anyList()))
                 .thenReturn(List.of());

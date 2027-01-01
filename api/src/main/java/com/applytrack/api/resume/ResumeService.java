@@ -27,9 +27,10 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class ResumeService {
     private static final long MAX_BYTES = 2 * 1024 * 1024;
-    private static final Set<String> ALLOWED_EXT = Set.of("pdf", "doc", "docx");
+    private static final Set<String> ALLOWED_EXT = Set.of("pdf", "docx");
 
     private final ResumeRepository repo;
+    private final FileCleanupRepository cleanup;
     private final GridFsTemplate gridFs;
     private final ResumeTextExtractor extractor;       // <-- Add this
     private final KeywordExtractor keywordExtractor;   // <-- Add this
@@ -45,7 +46,7 @@ public class ResumeService {
         String original = StringUtils.cleanPath(Objects.requireNonNullElse(file.getOriginalFilename(), "resume"));
         String ext = original.contains(".") ? original.substring(original.lastIndexOf('.') + 1).toLowerCase() : "";
         if (!ALLOWED_EXT.contains(ext))
-            throw new IllegalArgumentException("Only PDF, DOC or DOCX files are allowed");
+            throw new IllegalArgumentException("Only PDF or DOCX files are allowed");
 
         // 1. Extract text and validate it's not a scanned/empty file
         String text = extractor.extract(file, ext);
@@ -83,7 +84,7 @@ public class ResumeService {
         r.setKeywords(found != null ? new java.util.HashSet<>(found) : new java.util.HashSet<>());
 
         try {
-            return ResumeResponse.from(repo.save(r));
+            return ResumeResponse.from(repo.saveAndFlush(r));
         } catch (RuntimeException e) {
             gridFs.delete(Query.query(Criteria.where("_id").is(fileId)));
             throw e;
@@ -103,9 +104,10 @@ public class ResumeService {
     @Transactional
     public void delete(User user, Long id) {
         Resume r = getOwned(user, id);
-        gridFs.delete(Query.query(Criteria.where("_id").is(new ObjectId(r.getFileId()))));
-        repo.delete(r);
         if (applicationRepository.existsByResume(r))
-            throw new IllegalArgumentException("This resume is linked to applications. Change those first.");
+            throw new com.applytrack.api.common.ConflictException("This resume is linked to applications. Change those first.");
+        // Enqueue in the same SQL transaction; a rollback cancels both changes.
+        cleanup.save(new FileCleanup(r.getFileId()));
+        repo.delete(r);
     }
 }

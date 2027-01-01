@@ -24,7 +24,8 @@ function useRefreshAfterChange() {
   const queryClient = useQueryClient();
   return () => {
     queryClient.invalidateQueries({ queryKey: ['applications'] });
-    queryClient.invalidateQueries({ queryKey: ['dashboard'] }); // Ensures dashboard stats/missing keywords refresh instantly
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    queryClient.invalidateQueries({ queryKey: ['match'] }); // Ensures dashboard stats/missing keywords refresh instantly
   };
 }
 
